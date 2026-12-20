@@ -5,7 +5,6 @@ Turn scattered PDFs, technical docs, live URLs, and GitHub repositories into sou
 [![Live Demo](https://img.shields.io/badge/Live_Demo-icycream.vercel.app-071B49?style=for-the-badge&logo=vercel&logoColor=white)](https://icycream.vercel.app)
 [![Demo Video](https://img.shields.io/badge/Demo_Video-YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/OxYaeeai3bQ)
 [![GitHub Repo](https://img.shields.io/badge/GitHub-icecream-123477?style=for-the-badge&logo=github&logoColor=white)](https://github.com/TejasRawool186/icecream)
-[![AWS Backend](https://img.shields.io/badge/AWS_EC2-API_Live-FFB84D?style=for-the-badge&logo=amazonaws&logoColor=071B49)](https://13-236-188-186.sslip.io/health)
 
 ## The problem
 
@@ -41,7 +40,7 @@ Next.js 16 Frontend (Vercel: icycream.vercel.app)
   |-- Winter UI: Snowpile + 2.5D parallax + 32 animated badge GIFs
   |
   v  HTTPS REST API (/api/v1)
-FastAPI Backend (AWS EC2 t3.micro, ap-southeast-2: https://13-236-188-186.sslip.io)
+FastAPI Backend (AWS EC2 t3.micro, ap-southeast-2)
   |-- File Storage: AWS S3 presigned URLs (local fallback in dev)
   |-- Ingestion: PDF/DOCX/Markdown parsers, URL crawler, GitHub manifest builder
   |-- AI Engine: Gemini Flash (structured JSON + independent validation + deduplication)
@@ -57,7 +56,7 @@ Data flow: The Next.js frontend authenticates users via Clerk (`/__clerk` origin
 | Amazon EC2 (`t3.micro`, 2 vCPUs, 1 GiB RAM, `ap-southeast-2`) | Hosts the FastAPI backend, ingestion pipeline, quiz generation, achievement logic, and API processing behind Nginx + Let's Encrypt HTTPS. | Fits the AWS Free Tier while keeping heavy LLM inference offloaded to Gemini Flash. |
 | Amazon EBS (`gp3`, 20 GiB) | Persistent disk storage for the EC2 operating system, backend application, SQLite database, swap, and temporary file processing. | Lower cost and better baseline IOPS than `gp2`, without needing a separate managed RDS database for an early-stage deployment. |
 | Amazon S3 (`icycream-sources-ap-southeast-2`) | Stores uploaded PDF, DOCX, Markdown, and TXT source files via presigned URLs (`backend/app/services/s3.py`). | Offloads binary document storage from the `t3.micro` EBS volume and supports direct client uploads without routing large payloads through FastAPI workers. |
-| Amazon VPC + Public IPv4 (`13.236.188.186`) | Network infrastructure, security group firewall rules (`icycream-network-settings`), and public connectivity for the EC2 backend. | Exposes HTTPS traffic cleanly behind Nginx while keeping internal backend ports locked down. |
+| Amazon VPC + Public IPv4 | Network infrastructure, security group firewall rules (`icycream-network-settings`), and public connectivity for the EC2 backend. | Exposes HTTPS traffic cleanly behind Nginx while keeping internal backend ports locked down. |
 | Amazon CloudWatch (Basic monitoring) | Tracks EC2 CPU utilization, network health, and basic instance metrics. | Gives baseline observability at zero extra cost without enabling paid detailed monitoring. |
 
 The Next.js frontend is hosted on Vercel (`icycream.vercel.app`) instead of AWS Amplify to keep frontend builds, Edge middleware, and Clerk's `/__clerk` proxy in one place.
@@ -166,7 +165,7 @@ npm run build
 Works today:
 
 - Live frontend deployed on Vercel at `https://icycream.vercel.app` with Clerk Production auth (`/__clerk` proxy).
-- Live FastAPI backend deployed on AWS EC2 (`t3.micro`, `ap-southeast-2`) over HTTPS (`https://13-236-188-186.sslip.io/health`), backed by Amazon EBS (`gp3`), Amazon S3 (`icycream-sources-ap-southeast-2`), Amazon VPC, and CloudWatch Basic monitoring.
+- Live FastAPI backend deployed on AWS EC2 (`t3.micro`, `ap-southeast-2`) over HTTPS, backed by Amazon EBS (`gp3`), Amazon S3 (`icycream-sources-ap-southeast-2`), Amazon VPC, and CloudWatch Basic monitoring.
 - Multi-source ingestion for PDF, DOCX, Markdown, TXT, Website URLs, and GitHub repositories.
 - Adaptive Gemini Flash quiz engine with 3 assessment modes, 8 question types, source citations, and semantic short-answer grading.
 - Achievement Vault with 32 animated GIF badges, 8 XP levels, daily streaks, detail modal, social share intents, and 1200x630 PNG share card export.
