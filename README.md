@@ -2,7 +2,10 @@
 
 Turn scattered PDFs, technical docs, live URLs, and GitHub repositories into source-grounded onboarding maps and adaptive quizzes.
 
-Live demo: https://icycream.vercel.app | Repository: https://github.com/TejasRawool186/icecream | Demo video: [TODO: Add 3-minute YouTube/Loom demo video URL] | Submission: [TODO: Add WeMakeDevs submission URL]
+[![Live Demo](https://img.shields.io/badge/Live_Demo-icycream.vercel.app-071B49?style=for-the-badge&logo=vercel&logoColor=white)](https://icycream.vercel.app)
+[![Demo Video](https://img.shields.io/badge/Demo_Video-YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/OxYaeeai3bQ)
+[![GitHub Repo](https://img.shields.io/badge/GitHub-icecream-123477?style=for-the-badge&logo=github&logoColor=white)](https://github.com/TejasRawool186/icecream)
+[![AWS Backend](https://img.shields.io/badge/AWS_EC2-API_Live-FFB84D?style=for-the-badge&logo=amazonaws&logoColor=071B49)](https://13-236-188-186.sslip.io/health)
 
 ## The problem
 
@@ -23,10 +26,8 @@ How a user uses it:
 
 ## Demo
 
-- 3-minute demo video: [TODO: Add recorded walkthrough video link showing ingestion, multi-source quiz generation, citations, and AWS deployment]
-- Landing page & winter onboarding trail: [TODO: Add screenshot path, e.g. docs/screenshots/landing.png]
-- Learning Studio & source-grounded quiz UI: [TODO: Add screenshot path, e.g. docs/screenshots/learning-studio.png]
-- Achievement Vault & 1200x630 PNG share card: [TODO: Add screenshot path, e.g. docs/screenshots/achievements.png]
+- 3-minute walkthrough video: https://youtu.be/OxYaeeai3bQ
+- Live application: https://icycream.vercel.app
 
 ## Why it matters
 
@@ -40,26 +41,26 @@ Next.js 16 Frontend (Vercel: icycream.vercel.app)
   |-- Winter UI: Snowpile + 2.5D parallax + 32 animated badge GIFs
   |
   v  HTTPS REST API (/api/v1)
-FastAPI Backend (Target: AWS EC2 t3.micro, ap-south-1)
+FastAPI Backend (AWS EC2 t3.micro, ap-southeast-2: https://13-236-188-186.sslip.io)
   |-- File Storage: AWS S3 presigned URLs (local fallback in dev)
   |-- Ingestion: PDF/DOCX/Markdown parsers, URL crawler, GitHub manifest builder
   |-- AI Engine: Gemini Flash (structured JSON + independent validation + deduplication)
   |-- Persistence: SQLAlchemy async (SQLite / PostgreSQL) + UserXP & 32-badge evaluator
 ```
 
-Data flow: The Next.js frontend authenticates users via Clerk (`/__clerk` origin proxy) and sends authenticated requests to FastAPI. Uploaded documents request a presigned upload URL from `app/services/s3.py` (using AWS S3 in `ap-south-1` when configured, or local disk in dev), pass through the multi-stage extractor, and store structured knowledge in the database. When a user starts an assessment, the quiz engine sends cached structured knowledge to Gemini Flash, runs deterministic and AI validation checks on every generated question, and awards XP and achievement badges on completion.
+Data flow: The Next.js frontend authenticates users via Clerk (`/__clerk` origin proxy) and sends authenticated requests to FastAPI. Uploaded documents request a presigned upload URL from `app/services/s3.py` (using AWS S3 in `ap-southeast-2` when configured, or local disk in dev), pass through the multi-stage extractor, and store structured knowledge in the database. When a user starts an assessment, the quiz engine sends cached structured knowledge to Gemini Flash, runs deterministic and AI validation checks on every generated question, and awards XP and achievement badges on completion.
 
 ## Built on AWS
 
 | Service / Tool | Role in ICYCREAM | Why chosen over alternatives |
 | :--- | :--- | :--- |
-| Amazon EC2 (`t3.micro`, 2 vCPUs, 1 GiB RAM, `ap-south-1`) | Hosts the FastAPI backend, ingestion pipeline, quiz generation, achievement logic, and API processing. | Fits the AWS Free Tier and runs under Rs. 1,500/month while keeping heavy LLM inference offloaded to Gemini Flash. |
-| Amazon EBS (`gp3`) | Persistent disk storage for the EC2 operating system, backend application, SQLite database, and temporary file processing. | Lower cost and better baseline IOPS than `gp2`, without needing a separate managed RDS database for an early-stage deployment. |
-| Amazon S3 (`ap-south-1`) | Stores uploaded PDF, DOCX, Markdown, and TXT source files via presigned URLs (`backend/app/services/s3.py`). | Offloads binary document storage from the `t3.micro` EBS volume and supports direct client uploads without routing large payloads through FastAPI workers. |
-| Amazon VPC + Public IPv4 | Network infrastructure, security group firewall rules, and public connectivity for the EC2 backend. | Exposes HTTPS traffic cleanly behind Nginx while keeping internal backend ports locked down. |
-| Amazon CloudWatch (Basic monitoring) | Tracks EC2 CPU utilization, network health, and basic instance metrics. | Gives baseline observability at $0 extra cost without enabling paid detailed monitoring. |
+| Amazon EC2 (`t3.micro`, 2 vCPUs, 1 GiB RAM, `ap-southeast-2`) | Hosts the FastAPI backend, ingestion pipeline, quiz generation, achievement logic, and API processing behind Nginx + Let's Encrypt HTTPS. | Fits the AWS Free Tier while keeping heavy LLM inference offloaded to Gemini Flash. |
+| Amazon EBS (`gp3`, 20 GiB) | Persistent disk storage for the EC2 operating system, backend application, SQLite database, swap, and temporary file processing. | Lower cost and better baseline IOPS than `gp2`, without needing a separate managed RDS database for an early-stage deployment. |
+| Amazon S3 (`icycream-sources-ap-southeast-2`) | Stores uploaded PDF, DOCX, Markdown, and TXT source files via presigned URLs (`backend/app/services/s3.py`). | Offloads binary document storage from the `t3.micro` EBS volume and supports direct client uploads without routing large payloads through FastAPI workers. |
+| Amazon VPC + Public IPv4 (`13.236.188.186`) | Network infrastructure, security group firewall rules (`icycream-network-settings`), and public connectivity for the EC2 backend. | Exposes HTTPS traffic cleanly behind Nginx while keeping internal backend ports locked down. |
+| Amazon CloudWatch (Basic monitoring) | Tracks EC2 CPU utilization, network health, and basic instance metrics. | Gives baseline observability at zero extra cost without enabling paid detailed monitoring. |
 
-The Next.js frontend is hosted on Vercel (`icycream.vercel.app`) instead of AWS Amplify to keep frontend builds, Edge middleware, and Clerk's `/__clerk` proxy in one place while keeping total AWS backend spend around $14 to $15/month (covered by Free Tier and $100 in AWS credits).
+The Next.js frontend is hosted on Vercel (`icycream.vercel.app`) instead of AWS Amplify to keep frontend builds, Edge middleware, and Clerk's `/__clerk` proxy in one place.
 
 ## The hard part
 
@@ -109,7 +110,7 @@ GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-3.5-flash-lite
 
 # Optional AWS S3 (defaults to local data/uploads/ when blank)
-AWS_REGION=ap-south-1
+AWS_REGION=ap-southeast-2
 AWS_S3_BUCKET=
 AWS_ACCESS_KEY_ID=
 AWS_SECRET_ACCESS_KEY=
@@ -165,13 +166,14 @@ npm run build
 Works today:
 
 - Live frontend deployed on Vercel at `https://icycream.vercel.app` with Clerk Production auth (`/__clerk` proxy).
+- Live FastAPI backend deployed on AWS EC2 (`t3.micro`, `ap-southeast-2`) over HTTPS (`https://13-236-188-186.sslip.io/health`), backed by Amazon EBS (`gp3`), Amazon S3 (`icycream-sources-ap-southeast-2`), Amazon VPC, and CloudWatch Basic monitoring.
 - Multi-source ingestion for PDF, DOCX, Markdown, TXT, Website URLs, and GitHub repositories.
 - Adaptive Gemini Flash quiz engine with 3 assessment modes, 8 question types, source citations, and semantic short-answer grading.
 - Achievement Vault with 32 animated GIF badges, 8 XP levels, daily streaks, detail modal, social share intents, and 1200x630 PNG share card export.
+- 3-minute Winter Hacks walkthrough video live at `https://youtu.be/OxYaeeai3bQ`.
 - Backend test suite passing (10/10 tests in `tests/test_achievements.py` and `tests/test_ai_quiz_engine.py`).
 
 What is next:
 
-- Finish live AWS EC2 (`t3.micro`) HTTPS deployment and point `NEXT_PUBLIC_API_URL` on Vercel to the EC2 endpoint.
-- Connect production AWS S3 bucket credentials for persistent multi-instance file storage.
-- Record and attach the 3-minute Winter Hacks walkthrough video.
+- Migrate from SQLite to managed Amazon RDS (PostgreSQL) when scaling beyond a single EC2 instance.
+- Add a custom domain for branded email templates and organization-wide shared leaderboards.
